@@ -1,6 +1,6 @@
 ---
 name: moodle-ai-setup
-description: Set up a Moodle 4.5+ site's AI subsystem idempotently. Use for "AI setup", "Moodle AI", "AI provider", "AI placements", "AI rate limit", "AI policy", "who gets AI", days 3-6 of the AI offer (ai-en). Provider (Ollama, OpenAI, Claude), placements, role caps, hourly limits, policy; `--check`.
+description: Set up a Moodle 4.5+ site's AI subsystem idempotently. Use for AI setup, Moodle AI, AI provider, AI placements, AI rate limit, AI policy, who gets AI, days 3-6 of the AI offer.
 ---
 
 # moodle-ai-setup - provider, placements, roles, limits, policy

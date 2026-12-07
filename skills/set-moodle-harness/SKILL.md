@@ -1,6 +1,6 @@
 ---
 name: set-moodle-harness
-description: Provision this machine for the Moodle harness. Use when setting up the harness on a new machine, after cloning/syncing ~/.claude, or to repair/verify a harness install. Installs moodle-plugin-ci, makes hooks executable, wires SessionStart + Stop hooks in settings.json idempotently.
+description: Provision this machine for the Moodle harness (plugin-ci, hooks). Use for setting up the harness on a new machine, after syncing ~/.claude, repair or verify a harness install.
 ---
 
 # Set up the Moodle harness

@@ -1,6 +1,6 @@
 ---
 name: moodle-docs
-description: Instant offline Moodle developer docs (local moodledev.io mirror). Use for ANY Moodle developer question — core APIs (DML, File, Access, Hooks…), subsystems, plugin types, coding guides, release notes — instead of web-fetching moodledev.io. Also maps a moodledev.io URL to its local file.
+description: Offline Moodle developer docs (local moodledev.io mirror). Use for any Moodle developer question, core APIs, subsystems, plugin types, coding guides, release notes, a moodledev.io URL.
 ---
 
 # Moodle developer docs (local moodledev.io mirror)

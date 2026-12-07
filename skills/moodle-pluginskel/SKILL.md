@@ -1,6 +1,6 @@
 ---
 name: moodle-pluginskel
-description: Generate Moodle plugin code from a YAML recipe, no Moodle install. Use for a new plugin (mod_, block_, report_), install.xml tables, upgrade step, backup, web service, Behat, test data, privacy, task, hook, event, table_sql, capability, settings, dynamic form, mobile, message, cache, output class.
+description: Generate Moodle plugin code from a YAML recipe. Use for a new plugin, install.xml, upgrade step, backup, web service, Behat, privacy, task, hook, event, capability, settings, form, mobile, cache.
 ---
 
 # Generate a Moodle plugin skeleton (standalone)

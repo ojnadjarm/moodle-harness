@@ -1,6 +1,6 @@
 ---
 name: moodle-ci
-description: Moodle CI for a plugin. Use after PHP code: code checker, phpcs-delta, phpcbf, PHPUnit, Behat, privacy, lang, PHP/API compat, coverage (mcovers), rules (mrules), App checks, version matrix, CI workflow, fixture plugin, upgrade, web service calls (mws), "the full CI". `mci full` = pipeline.
+description: Moodle CI for a plugin, after PHP code. Use for code checker, phpcs-delta, phpcbf, PHPUnit, Behat, privacy, lang, compat, coverage, mrules, App checks, version matrix, CI workflow, mws, the full CI.
 ---
 
 # Moodle CI runner

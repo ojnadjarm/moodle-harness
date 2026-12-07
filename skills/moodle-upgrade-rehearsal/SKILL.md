@@ -1,6 +1,6 @@
 ---
 name: moodle-upgrade-rehearsal
-description: Timed Moodle upgrade rehearsal on a throwaway site (default 4.5 -> 5.3 LTS). Use for "upgrade rehearsal", "how long does the upgrade take", "price the upgrade offer", "dry-run upgrade", "test rollback". Backup, PG 13->17, code swap, /public + PHP 8.4, upgrade.php, smoke login, rollback.
+description: Timed Moodle upgrade rehearsal on a throwaway site (default 4.5 to 5.3). Use for upgrade rehearsal, how long does the upgrade take, price the upgrade offer, dry-run upgrade, test rollback.
 ---
 
 # moodle-upgrade-rehearsal — timed upgrade + rollback on a throwaway site

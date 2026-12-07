@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always
+description: Run the checks and read their output before any success claim. Use for about to claim work complete, fixed or passing, before committing or creating PRs.
 ---
 
 # Verification Before Completion

@@ -1,6 +1,6 @@
 ---
 name: moodle-guidelines
-description: Load the full Moodle harness context on demand (guidelines, tips, coding style). Use when the user asks to load the Moodle guidelines, rules or harness context, when the SessionStart hook missed a Moodle project (plugin outside the cwd, unusual layout), or after context was lost.
+description: Load the full Moodle harness context (guidelines, tips, coding style). Use for load the Moodle guidelines or rules, a Moodle project the SessionStart hook missed, context lost.
 ---
 
 # Moodle harness context

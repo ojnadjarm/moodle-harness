@@ -1,6 +1,6 @@
 ---
 name: moodle-install
-description: Create a Moodle 4.1-5.3 Docker dev env (app + DB in ~/moodle-envs/<ver>, matching PHP/DB, shared mailhog + selenium). Use when asked to install, create or spin up a Moodle X.Y env or container. Usage /moodle-install <version> [pgsql|mysql] [--name <x>] [--src --php --host --https --phpunit --behat]
+description: Create a Moodle 4.1-5.3 Docker dev env (app + DB in ~/moodle-envs/<ver>). Use for install, create or spin up a Moodle X.Y env or container. /moodle-install <version> [pgsql|mysql].
 ---
 
 # Install a Moodle environment
