@@ -103,6 +103,8 @@ wwwroot="http://$name.localhost"; [ -z "$envname" ] || wwwroot="http://localhost
 tlsport="$(pick "84$mm")"
 if [ "$https" = 1 ]; then
     [ -n "$host" ] || { echo "--https needs --host <tailnet name>" >&2; exit 1; }
+    sudo -n -l tailscale serve >/dev/null 2>&1 ||
+        { echo "--https needs passwordless sudo for tailscale serve (sudo -n failed); drop --https or run the serve calls by hand" >&2; exit 1; }
     tlsroot="https://$host:$tlsport"
 fi
 code="${src:-$env/www}"
@@ -304,8 +306,8 @@ fi
 
 if [ "$https" = 1 ]; then
     echo "== tailscale serve $tlsport -> 127.0.0.1:$webport, tcp $webport -> 127.0.0.1:$webport"
-    tailscale serve --bg --https="$tlsport" "http://127.0.0.1:$webport" >/dev/null
-    tailscale serve --bg --tcp="$webport" "tcp://127.0.0.1:$webport" >/dev/null
+    sudo -n tailscale serve --bg --https="$tlsport" "http://127.0.0.1:$webport" >/dev/null
+    sudo -n tailscale serve --bg --tcp="$webport" "tcp://127.0.0.1:$webport" >/dev/null
 fi
 
 hint="            Browsers resolve *.localhost automatically. From curl/CLI (or a browser that does not),
