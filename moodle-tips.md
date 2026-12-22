@@ -164,6 +164,9 @@ symptom that matches one of these.
   context_system (external.py) and no `courseid` filter is added: add the param, `validate_context()`
   and the filter by hand (T1028 #4, #6).
 
+- **A test fails as risky with output you did not print** — another plugin's observer calls `mtrace()`;
+  `ob_start()` does not swallow it. Expect it with `$this->expectOutputRegex()`.
+
 ## Shared env (parallel agents)
 
 - **Live run collides with another agent** — `$S/mfixture status 5.2` first (rc 0 free,
