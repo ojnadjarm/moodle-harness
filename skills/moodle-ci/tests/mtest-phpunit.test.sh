@@ -80,15 +80,18 @@ check '! matches "local_x\\banana_test::test_one" && ! matches "local_x\\data_te
 check '[ "$(head -1 <<<"$out")" = "mtest: --changed vs HEAD" ]' "--changed prints the mapping first"
 echo x >> "$F/classes/b.php"
 out="$(run READY=1 "$M" phpunit "$F" --changed)"
-check 'grep -q "classes/b.php -> local_x_testsuite" <<<"$out" && grep vendor/bin/phpunit "$T/log" | grep -q -- "--testsuite local_x_testsuite" && ! grep vendor/bin/phpunit "$T/log" | grep -q -- --filter' "class without a test -> whole suite, no filter"
+check 'grep -q "classes/b.php -> no test" <<<"$out" && [ "$(cat "$T/log.filter")" = "\\\\a_test(::|\$)|\\\\new_test(::|\$)" ]' "class without a test: named, only the others' tests run"
 git -C "$F" add -A && git -C "$F" -c user.email=t@t -c user.name=t commit -qm more
 out="$(run READY=1 "$M" phpunit "$F" --changed)"
 check 'grep -q "no changes vs HEAD" <<<"$out"' "--changed after commit: no changes vs HEAD"
 out="$(run READY=1 "$M" phpunit "$F" --changed HEAD~1)"
-check 'grep -q "mtest: --changed vs HEAD~1" <<<"$out" && grep -q "classes/b.php -> local_x_testsuite" <<<"$out"' "--changed HEAD~1 maps committed changes"
+check 'grep -q "mtest: --changed vs HEAD~1" <<<"$out" && grep -q "classes/b.php -> no test" <<<"$out"' "--changed HEAD~1 maps committed changes"
 echo x >> "$F/README.md"
 out="$(run READY=1 "$M" phpunit "$F" --changed)"; rc=$?
 check '[ $rc = 0 ] && grep -q "no changes with PHPUnit tests" <<<"$out" && ! grep -q vendor/bin/phpunit "$T/log"' "--changed, only non-PHP: rc 0, no run"
+echo x >> "$F/lib.php"
+out="$(run READY=1 "$M" phpunit "$F" --changed)"; rc=$?
+check '[ $rc = 0 ] && grep -q "lib.php -> no test" <<<"$out" && ! grep -q vendor/bin/phpunit "$T/log"' "--changed, only files without a test: rc 0, nothing run"
 mkdir -p "$F/classes/flat" "$F/classes/both" "$F/tests/both"
 touch "$F/classes/flat/c.php" "$F/tests/c_test.php" "$F/classes/both/d.php" "$F/tests/both/d_test.php" "$F/tests/d_test.php"
 git -C "$F" add -A && git -C "$F" -c user.email=t@t -c user.name=t commit -qm flat

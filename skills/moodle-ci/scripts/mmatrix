@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run one plugin through `mci quick` on every running dev Moodle env, one env at a time under nice -n 19.
+# Run one plugin through `mci quick` with its whole PHPUnit suite on every running dev Moodle env, one env at a time under nice -n 19.
 # Usage: mmatrix [plugin-dir] [--envs 5.2,5.3] [--plan]   (default: $PWD; every env under $MFIXTURE_ENVS
 #   (~/moodle-envs) whose www a running container mounts). 4.5* and work project (mprotected) envs are never touched.
 #   Per env: `mfixture with <env> <plugin> -- mci quick <installed copy>` (in place when the plugin already
@@ -15,6 +15,7 @@ ME="$(realpath "$0")" S="$(dirname "$ME")"
 . "$S/mlog"
 die() { echo "mmatrix: $2" >&2; exit "$1"; }
 ENVS="${MFIXTURE_ENVS:-$HOME/moodle-envs}"
+export MCI_WHOLE=1
 
 # Inner step, run by mfixture while the fixture is installed: mci quick on the installed copy.
 if [ "${1:-}" = --installed ]; then

@@ -2,8 +2,9 @@
 # Run PHPUnit or Behat for one Moodle plugin in its container; init only when stale, compact output.
 # Usage: mtest phpunit|behat [path] [--filter X | --tags X] [--parallel N] [extra runner args]
 #        mtest phpunit [path] --changed [base]: only tests covering the git change vs base (default HEAD, plus untracked).
-#   --changed: changed *_test.php run; classes/x/y.php -> tests/x/y_test.php, else tests/y_test.php, else whole suite;
-#     other PHP -> whole suite. Each test class is anchored in the filter: \\y_test(::|$).
+#   --changed: changed *_test.php run; classes/x/y.php -> tests/x/y_test.php, else tests/y_test.php; a PHP file
+#     without one is named "no test" and nothing runs for it. Each test class is anchored in the filter: \\y_test(::|$).
+#     A copy that is not committed where it lies (a plugin deployed into an env) has no change to compare: nothing runs.
 #   Deprecations > 0 in the summary (PHPUnit 11+): at most 5 grouped lines (count, message, first file:line).
 #        mtest init phpunit|behat [path]   (or --init-only): init (niced) only when stale, print seconds.
 #   --reset (phpunit): util.php --drop, then a niced init. A failed init counts the phpunit_prefix tables (mdb).
@@ -65,11 +66,15 @@ fi
 
 if [ -n "$changed" ]; then
     [ -z "$filter" ] || die 2 "--changed takes no --filter"
+    if git -C "$plugin" rev-parse --git-dir >/dev/null 2>&1 && ! git -C "$plugin" ls-files --error-unmatch version.php >/dev/null 2>&1 &&
+        [ "$(git -C "$plugin" rev-parse --show-toplevel)" != "$(realpath "$plugin")" ]; then
+        echo "mtest: $plugin is not committed where it lies, no change to compare; nothing was run (name a test: mtest phpunit <file_test.php>)"; exit 0
+    fi
     files="$(cd "$plugin" && git diff --name-only --relative "$changed" -- && git ls-files --others --exclude-standard)" ||
         die 2 "git diff vs $changed failed in $plugin"
     [ -n "$files" ] || { echo "mtest: no changes vs $changed"; exit 0; }
     echo "mtest: --changed vs $changed"
-    whole=0 tests=()
+    tests=()
     while IFS= read -r f; do
         to=""
         case "$f" in
@@ -79,14 +84,12 @@ if [ -n "$changed" ]; then
             *.php) ;;
             *) to="skip (not PHP)";;
         esac
-        [ -z "$to" ] && { to="${comp}_testsuite"; whole=1; }
+        [ -n "$to" ] || to="no test"
         [ "${to%%_test.php}" != "$to" ] && tests+=("$(basename "$to" .php)")
         echo "  $f -> $to"
     done <<<"$files"
-    if [ "$whole" = 0 ]; then
-        [ ${#tests[@]} -gt 0 ] || { echo "mtest: no changes with PHPUnit tests vs $changed"; exit 0; }
-        filter="$(printf '\\\\%s(::|$)\n' "${tests[@]}" | sort -u | paste -sd'|')"
-    fi
+    [ ${#tests[@]} -gt 0 ] || { echo "mtest: no changes with PHPUnit tests vs $changed; nothing was run"; exit 0; }
+    filter="$(printf '\\\\%s(::|$)\n' "${tests[@]}" | sort -u | paste -sd'|')"
     target="$plugin"
 fi
 
