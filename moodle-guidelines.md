@@ -6,6 +6,7 @@ Scripts (one line each in ~/.claude/moodle-quickref.md, `--help` on each): `S=~/
 - Run the test file of what you touched (`$S/mtest phpunit <file>`) and `$S/phpcs-delta`, which shows only what
   your lines added. `$S/mfix` repairs style; fix the code rather than silence the checker. The whole plugin
   (`$S/mci full`) is for a release, or when he asks.
+- JavaScript or a template: lint it, then look at the page in the browser (/moodle-web).
 - Behat steps come from `$S/msteps <words>`: an invented step fails.
 - An unfamiliar API: `python3 ~/.claude/skills/moodle-docs/search.py "<terms>"`, offline; core code of another
   branch: `$S/msrc 4.5`.
