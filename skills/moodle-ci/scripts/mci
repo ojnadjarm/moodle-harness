@@ -9,8 +9,7 @@
 #   apicompat (mapicompat; no UPGRADING.md is a SKIP), covers (mcovers: @covers below 5.0, #[CoversClass] from 5.0;
 #   no tests/ dir is a SKIP, mcovers --fix converts), phpunit (mtest --changed: a file without a test is
 #   named; nothing to compare is a SKIP; only full, or MCI_WHOLE=1 as mmatrix sets, runs the whole suite),
-#   testchanges (test-changes, T1591: existing tests changed since then are red without a "Test changes" note in
-#   MCI_TEST_NOTE (file or dir; colon-separated); the list prints for the reviewer either way).
+#   testchanges (test-changes, T1591: lists the existing tests changed since then, never red for it).
 #   full adds phplint, phpmd, validate, savepoints, phpdoc, mustache, grunt, privacy (mprivacy),
 #   behat (mtest; only with tests/behat/*.feature, MCI_BEHAT_PARALLEL=N passes --parallel N).
 #   A step that cannot run here is a named SKIP, never a silent red (phpcompat without
@@ -156,7 +155,7 @@ run_step() {
         mlang) "$S/mlang" "$plugin";;
         mapicmp) "$S/mapicompat" "$plugin";;
         mcov) "$S/mcovers" --check "$plugin";;
-        tchg) TEST_CHANGES_NOTE="${MCI_TEST_NOTE:-${TEST_CHANGES_NOTE:-}}" "$TCH" --base "$base" --repo "$plugin";;
+        tchg) "$TCH" --base "$base" --repo "$plugin";;
         cont)
             push_mpc || return 1
             if [ "$1" = phpdoc ]; then

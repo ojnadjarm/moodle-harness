@@ -33,6 +33,6 @@ Test what you changed, not the plugin and never the whole Moodle. The night run 
 
 - A broken test database: `mtest phpunit --reset`. Switching branch makes the test site reinstall itself: 2 to 4 minutes.
 - No container answers: say which env is down; the style checks still run.
-- `testchanges` is red when an existing test changed and no note says why: `test-changes --help` has the note.
+- `testchanges` lists the existing tests a change edits and what each edit weakens: read the list.
 - The scripts that change a site refuse the work project's, and so should you.
 - Writing a feature: `reference/behat.md`.

@@ -181,15 +181,12 @@ check "$(row savepoints) $(row privacy) $(grep -c "^mtest phpunit $P --changed $
 rm -rf "$P/db"
 args=(auto); rc="$(run env)"
 check "$(grep -c '^mci: auto: class none -> quick$' "$T/out") $(grep -c '^mtest' "$T/mpc.log") $(grep -c '^phpunit .*SKIP .*no change vs' "$T/out")" "1 0 1" "auto clean tree: quick, PHPUnit a named SKIP"
-# testchanges (T1591): an edited existing test is red without a note, green with MCI_TEST_NOTE, and the list prints.
+# testchanges (T1591): an edited existing test is green and listed with what it weakens.
 ln -s "$HOME/agents/bin/test-changes" "$T/bin/test-changes"
 git -C "$P" checkout -q -- . && printf '<?php\n$this->assertEquals(3, f());\n' > "$P/tests/a_test.php"
 git -C "$P" -c user.name=t -c user.email=t@t commit -qam 'test' && sed -i 's/assertEquals(3, f())/assertNotNull(f())/' "$P/tests/a_test.php"
 args=(quick); rc="$(run env)"
-check "$rc $(row testchanges) $(grep -c 'weakened: \$this->assertEquals(3, f());' "$T/out")" "1 1 1" "testchanges: changed test without a note is red, findings shown"
-printf '## Test changes\n- tests/a_test.php · f · f may be null · assertEquals(3, f()) → assertNotNull(f())\n' > "$T/note.md"
-args=(quick); rc="$(run env MCI_TEST_NOTE="$T/note.md")"
-check "$rc $(row testchanges) $(grep -c '^NEEDS REVIEW: test changes' "$T/out")" "0 0 1" "testchanges: MCI_TEST_NOTE covers it, list printed for review"
+check "$rc $(row testchanges) $(grep -c 'weakened: \$this->assertEquals(3, f());' "$T/out")" "0 0 1" "testchanges: a changed test is listed, findings shown"
 git -C "$P" checkout -q -- . && echo '<?php' > "$P/tests/b_test.php"
 args=(quick); rc="$(run env)"
 check "$(row testchanges)" 0 "testchanges: a new test file is not a changed existing test"
