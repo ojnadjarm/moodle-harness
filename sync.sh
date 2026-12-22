@@ -5,7 +5,7 @@ set -e
 
 SRC="$HOME/.claude"
 DEST="$(cd "$(dirname "$0")" && pwd)"
-SKILLS=(moodle-ci moodle-docs moodle-pluginskel moodle-guidelines moodle-install moodle-upgrade-audit moodle-upgrade-rehearsal moodle-ai-setup moodle-web set-moodle-harness i-have-adhd systematic-debugging verification-before-completion)
+SKILLS=(moodle-ci moodle-docs moodle-pluginskel moodle-install moodle-upgrade-audit moodle-upgrade-rehearsal moodle-ai-setup moodle-web set-moodle-harness i-have-adhd)
 DOCS=(CLAUDE.md moodle-guidelines.md moodle-coding-style.md moodle-tips.md moodle-quickref.md moodleapp-instructions.md)
 
 mkdir -p "$DEST/hooks" "$DEST/skills"

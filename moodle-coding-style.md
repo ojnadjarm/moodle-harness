@@ -2,7 +2,7 @@
 
 Source: https://moodledev.io/general/development/policies/codingstyle
 Mirror: ~/.moodle-devdocs/general/development/policies/codingstyle/index.md (upstream 2026-10-15, condensed 2026-10-20).
-Headings mirror upstream minus the sections the checkers enforce; `~/.claude/skills/moodle-guidelines/tests/style-coverage.test.sh` lists any other upstream section missing here.
+Headings mirror upstream minus the sections the checkers enforce.
 
 ## Overview
 

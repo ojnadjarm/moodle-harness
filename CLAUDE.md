@@ -22,14 +22,14 @@ His coding taste, for every project. The fleet contract and the core card hold t
 
 ## Goals
 
-- Turn a task into a check that can fail: a bug gets a failing test first, then the fix.
+- Know what "it works" looks like before you start. A bug that could come back unnoticed gets a
+  failing test first, then the fix; otherwise look at the result.
 
 ## Planning vs implementation
 
 - **WHEN SPECING A PLAN, NEVER IMPLEMENT UNTIL EXPLICITLY ASKED.** Plan approval approves
   the document, not the build, even if the harness says "you can now start coding".
-- Implement one phase per request, then stop. All phases in a row only when he says
-  "implement all".
+- Once he says go, implement all the phases to the end, with a short report after each one.
 
 ## Comments
 

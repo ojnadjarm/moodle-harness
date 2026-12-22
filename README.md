@@ -11,9 +11,7 @@ functions, Behat features, manual test data, privacy providers, tasks, hook call
 (6) drives a local site in the browser (`/moodle-web`), sets up its AI subsystem
 (`/moodle-ai-setup`), audits add-ons for an upgrade (`/moodle-upgrade-audit`) and rehearses a
 timed 4.5 -> 5.3 upgrade (`/moodle-upgrade-rehearsal`), (7) applies the `i-have-adhd`
-output shape in every session, and (8) ships `/moodle-guidelines` (reload the context),
-`/set-moodle-harness` (provision a machine), `/systematic-debugging` and
-`/verification-before-completion`.
+output shape in every session, and (8) provisions a machine with `/set-moodle-harness`.
 Environment-agnostic — no hardcoded container names or paths.
 
 ## Contents
@@ -82,7 +80,6 @@ skills/
     output.py                 #   renderable + templatable class, mustache with Example context, test; --renderer
     vphp.py                   #   shared version.php reader/bumper (decimal versions, both quotes, comments)
   moodle-docs/                # /moodle-docs — local moodledev.io mirror + BM25 search
-  moodle-guidelines/          # /moodle-guidelines — reload guidelines + tips + style on demand
   moodle-install/             # /moodle-install <ver> — Docker env per Moodle version (4.1 … 5.3), shared mailhog+selenium
   moodle-web/                 # /moodle-web — log in and check a plugin in the real UI (Playwright MCP)
   moodle-ai-setup/            # /moodle-ai-setup — AI provider, placements, limits and policy (4.5+)
@@ -90,8 +87,6 @@ skills/
   moodle-upgrade-rehearsal/   # /moodle-upgrade-rehearsal — timed 4.5 -> 5.3 upgrade + rollback on a throwaway site
   set-moodle-harness/         # /set-moodle-harness — provision a machine (wire-hooks.py wires the hooks)
   i-have-adhd/                # /i-have-adhd — output shape, injected by the SessionStart hook
-  systematic-debugging/       # root cause before fixes (obra/superpowers, MIT)
-  verification-before-completion/ # evidence before "done" (obra/superpowers, MIT)
 install.sh                    # copy the above into ~/.claude (backs up differing docs)
 sync.sh                       # update this repo copy from the live ~/.claude harness
 tests/run.sh [-j N]           # every harness test, N files at a time (default 4; "# harness: serial" runs alone), one line each in file order (rc, seconds), slowest 5 and total last; live Docker parts only with MOODLE_HARNESS_LIVE=1 (-j 1)
@@ -131,8 +126,7 @@ repo; anything reusable from them has been folded into the guideline/tips files.
   selenium (4444) on the `moodle-shared` network every app joins. PHP/DB per version come
   from the release notes.
 - **Session banner**: the SessionStart hook prints `Harness: ADHD mode on · Moodle
-  guidelines loaded (<root>)` (or just `ADHD mode on` outside Moodle). `/moodle-guidelines`
-  reloads the same context on demand.
+  guidelines loaded (<root>)` (or just `ADHD mode on` outside Moodle).
 
 ## Keeping it in sync
 

@@ -3,23 +3,19 @@ name: moodle-upgrade-rehearsal
 description: Timed Moodle upgrade rehearsal on a throwaway site (default 4.5 to 5.3). Use for upgrade rehearsal, how long does the upgrade take, price the upgrade offer, dry-run upgrade, test rollback.
 ---
 
-# moodle-upgrade-rehearsal — timed upgrade + rollback on a throwaway site
+# moodle-upgrade-rehearsal
 
 ```bash
 S=~/.claude/skills/moodle-upgrade-rehearsal/rehearse.sh
-$S all                    # up -> run -> rollback -> report (~/drop/money/samples/rehearsal-4.5-to-5.3.md)
-$S down                   # remove the throwaway env (containers, volumes, ~/moodle-envs/4.5-rehearsal)
-bash ~/.claude/skills/moodle-upgrade-rehearsal/tests/guard.test.sh   # guard selftest on a fixture HOME
+$S all      # up, run, rollback, report (~/drop/money/samples/rehearsal-4.5-to-5.3.md)
+$S down     # removes the throwaway site
 ```
 
-- Own compose project `moodle45r`, port 127.0.0.1:8145, dir `~/moodle-envs/4.5-rehearsal`. It never uses `/moodle-install 4.5`: that writes project `moodle45` and would recreate the work project containers.
-- The guard refuses `~/moodle-envs/{4.5,5.*,shared}`, any path or project holding a protected name (`mprotected`) and the real project names before any action.
-- Overrides: `REHEARSAL_DIR`, `REHEARSAL_PROJECT`, `REHEARSAL_PORT`, `REHEARSAL_SIZE` (generator size, default XS), `FROM_/TO_{BRANCH,PHP,PG}`.
-- Each step appends `phase<TAB>step<TAB>seconds<TAB>ok|fail(rc)` to `timings.tsv`; a failed step stops the run.
+It has its own project (`moodle45r`), port and folder, and refuses the real envs. Do not use `/moodle-install 4.5` for this: it would
+recreate the work project's containers.
 
-## Architecture
-- One script, one function per step (`backup`, `db_move`, `code_swap`, `docroot`, `upgrade`, `theme_check`, `smoke`, `restore`); `step` is the only place that times and records.
-- `step` runs each function in a `set -e` subshell, because `set -e` is ignored inside `f || rc=$?`.
-- Compose reads `PHP` and `DOCROOT` from `.env`, so the docroot move and PHP switch are one `.env` edit and a recreate.
-- Reports come from `timings.tsv` + `notes.md` only, so a new step adds a row without changing `report`.
-- Guide: `~/agents/KB/guides/moodle-upgrade-rehearsal.md`.
+For an offer: on a tiny site the upgrade window was 110 s (83 s of it `upgrade.php`), the rollback 18 s.
+
+True for a customer's upgrade too:
+- The backup is taken in maintenance mode, so a restored site answers 503 until `maintenance.php --disable`.
+- `upgrade.php` moves a site on theme Classic to Boost (MDL-88351); 5.3 ships only Boost.
