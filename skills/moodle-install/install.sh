@@ -2,7 +2,7 @@
 # Create a Moodle dev environment for one version (4.1 … 5.3): an app + db compose stack under
 # $MOODLE_ENVS/<ver> (default ~/moodle-envs) joined to the shared mailhog + selenium stack.
 # Usage: install.sh <version> [pgsql|mysql] [--src <path>] [--php X.Y] [--host <name-or-ip>] [--https] [--phpunit] [--behat]
-#        [--new-name <x>]   (env dir and compose project <x>; an existing dir or project is refused, exit 3)
+#        [--new-name <x>]   (env dir and compose project <x>, ports and site as --name; an existing dir or project is refused, exit 3)
 #        [--name <x>]       (env dir <x>, compose project moodle<x>, first free ports past every env's, site http://localhost:<port>)
 set -euo pipefail
 
@@ -84,11 +84,11 @@ mkdir -p "$env" && touch "$pending"
 [ -z "$DBPASS" ] && [ -f "$compose" ] && DBPASS="$(sed -n '/.*_PASSWORD: "\(.*\)"/{s//\1/p;q}' "$compose")"
 [ -z "$DBPASS" ] && DBPASS="$(openssl rand -hex 8)"
 [ -z "$ADMINPASS" ] && ADMINPASS="Dev1-$(openssl rand -hex 4)!"
-# pick <port> [inner]: with --name, the port a resumed env publishes for <inner>, else the next port not listening,
+# pick <port> [inner]: with --name or --new-name, the port a resumed env publishes for <inner>, else the next port not listening,
 # not in any env's compose file and not the default env's own.
 pick() {
     local p="$1" used
-    [ -z "$envname" ] && { echo "$p"; return; }
+    [ -z "$newname$envname" ] && { echo "$p"; return; }
     used="$(grep -oE "127\.0\.0\.1:[0-9]+:${2:-none}\"" "$compose" 2>/dev/null | cut -d: -f2)" || true
     [ -n "$used" ] && { echo "$used"; return; }
     used="$(cat "$ROOT"/*/docker-compose.yml 2>/dev/null | grep -oE '[0-9]+:[0-9]+"?\s*$' | cut -d: -f1
@@ -97,8 +97,8 @@ pick() {
     echo "$p"
 }
 webport="$(pick "80$mm" 80)"
-# The shared nginx routes only moodle<MM>.localhost, so a --name env is served on its own port.
-wwwroot="http://$name.localhost"; [ -z "$envname" ] || wwwroot="http://localhost:$webport"
+# The shared nginx routes only moodle<MM>.localhost, so a named env is served on its own port.
+wwwroot="http://$name.localhost"; [ -z "$newname$envname" ] || wwwroot="http://localhost:$webport"
 [ -z "$host" ] || wwwroot="http://$host:$webport"
 tlsport="$(pick "84$mm")"
 if [ "$https" = 1 ]; then

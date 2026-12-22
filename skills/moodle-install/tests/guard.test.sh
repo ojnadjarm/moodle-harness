@@ -65,6 +65,9 @@ S="$S_REAL"
 : > "$FX/docker.log"
 "${box[@]}" "$S" 5.3 --new-name t430fresh > "$FX/out" 2>&1; rc=$?
 check "--new-name fresh env installs" '[ "$rc" = 0 ] && grep -qx "name: t430fresh" "$FX/moodle-envs/t430fresh/docker-compose.yml"'
+y="$FX/moodle-envs/t430fresh/docker-compose.yml"
+"${box[@]}" "$S" 5.3 --new-name t430other > "$FX/out" 2>&1
+check "a second --new-name env takes its own ports and site" '[ "$(cat "$y" "$FX/moodle-envs/t430other/docker-compose.yml" | grep -oE "127\.0\.0\.1:[0-9]+:(80|5432)" | sort | uniq -d | wc -l)" = 0 ] && grep -qE "^Site: *http://localhost:[0-9]+ " "$FX/out"'
 check "fresh env never names moodle45 or acme" '! grep -Eq "moodle45|acme" "$FX/docker.log"'
 "${box[@]}" "$S" 5.0 > "$FX/out" 2>&1; rc=$?
 check "fresh default env installs" '[ "$rc" = 0 ] && grep -qx "name: moodle50" "$FX/moodle-envs/5.0/docker-compose.yml"'

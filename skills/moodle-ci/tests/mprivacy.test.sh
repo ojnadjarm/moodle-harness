@@ -214,6 +214,14 @@ check '[ $rc = 0 ] && grep -q "^PASS export" <<<"$out" && grep -q "^PASS delete"
 prov "$I" "$L" "$L" "$L" "$L" "private static function tables(): array { return ['local_x_other' => ['fields' => ['userid']]]; }"
 out="$(run "$M" --static "$P")"; rc=$?
 check 'grep -q "^WARN export .*local_x_log" <<<"$out"' "tables() loop without the table: WARN"
+C="private const LOG = 'local_x_log'; private const TABLES = ['local_x_log' => 'userid'];"
+L='foreach (array_keys(self::TABLES) as $table) { $DB->delete_records($table, []); }'
+prov "$I" "$L" '$DB->delete_records(self::LOG, []);' "$L" "$L" "$C"
+out="$(run "$M" --static "$P")"; rc=$?
+check 'grep -q "^PASS export" <<<"$out" && grep -q "^PASS delete" <<<"$out" && ! grep -q "^WARN" <<<"$out"' "tables named by class constants, a string and an array: followed, PASS"
+prov "$I" "$L" "$L" "$L" "$L" "private const TABLES = ['local_x_other' => 'userid']; private const LOG = 'local_x_log';"
+out="$(run "$M" --static "$P")"; rc=$?
+check 'grep -q "^WARN export .*local_x_log" <<<"$out"' "a class constant that names the table but is not used: WARN"
 
 echo "<?php \$string['privacy:metadata'] = 'No data.';" > "$P/lang/en/local_x.php"
 echo "<?php class provider implements \\core_privacy\\local\\metadata\\null_provider { static function get_reason(): string { return 'privacy:metadata'; } }" \

@@ -148,7 +148,7 @@ if "core_privacy\\local\\request\\plugin\\provider" in impl:
     else:
         print("FAIL userlist   request\\plugin\\provider without core_userlist_provider"); tbad = 1
 
-methods, byfqn, traits, free, files, consts = {}, {}, {}, {}, {}, {}
+methods, byfqn, traits, free, files, consts, named = {}, {}, {}, {}, {}, {}, {}
 for f in sorted(glob.glob(f"{plugin}/**/*.php", recursive=True)):
     if "/tests/" in f[len(plugin):]:
         continue
@@ -161,6 +161,8 @@ for f in sorted(glob.glob(f"{plugin}/**/*.php", recursive=True)):
         c = re.search(r"\bconst\s+TABLE\s*=\s*['\"](\w+)['\"]", s[a:b])
         if c:
             consts[(f, name)] = c.group(1)
+        for m in re.finditer(r"\bconst\s+(?:\??\w+\s+)?(\w+)\s*=\s*([^;]*);", s[a:b]):
+            named.setdefault((f, name), {})[m.group(1)] = re.findall(r"['\"]([a-z0-9_]+)['\"]", m.group(2))
         for m in re.finditer(r"(?:^|(?<=[;{}]))\s*use\s+([\w\\][\w\\\s,]*?)\s*[;{]", s[a:b], re.M):
             traits.setdefault((f, name), []).extend(fqn(*files[f], t) for t in m.group(1).split(","))
     for start, name, body in functions(s):
@@ -198,6 +200,10 @@ def calls(f, key, body):
     for m in re.finditer(r"(?<![\w$>:\\])(\w+)\s*\(", body):
         yield None, m.group(1).lower()
 
+def constants(key, body):
+    """{t} for each string in a constant of the class that body names as self:: or static::."""
+    return "".join("{%s}" % t for c in re.findall(r"\b(?:self|static)\s*::\s*(\w+)\b(?!\s*\()", body) for t in named.get(key, {}).get(c, ()))
+
 def looped(key, body):
     """{t} for each array key of an own method a foreach in body walks with a key variable (privacy.py's tables())."""
     out = []
@@ -208,8 +214,8 @@ def looped(key, body):
 
 def reach(key, f, body, depth=3):
     """The body plus the bodies of plugin functions and methods it calls, depth levels deep; persistent TABLE and
-    array keys of an own method walked by foreach as {t}."""
-    seen, todo, out = set(), [(key, f, body)], [body, looped(key, body)]
+    array keys of an own method walked by foreach as {t}, own class constants too."""
+    seen, todo, out = set(), [(key, f, body)], [body, looped(key, body), constants(key, body)]
     for _ in range(depth):
         nxt = []
         for k, kf, b in todo:
@@ -224,7 +230,7 @@ def reach(key, f, body, depth=3):
                 else:
                     hit = lookup(*c)
                     nxt += [(c[0], *hit)] if hit else []
-        out += [b + looped(k, b) for k, _, b in nxt]; todo = nxt
+        out += [b + looped(k, b) + constants(k, b) for k, _, b in nxt]; todo = nxt
     return "".join(out)
 
 kept = {m.group(1): m.group(2).strip() for m in
