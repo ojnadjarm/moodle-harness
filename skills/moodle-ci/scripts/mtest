@@ -11,6 +11,8 @@
 #     When the drop refuses ("Can not drop non-test site", no phpu_config), it lists the phpunit_prefix tables and
 #     drops them with mdb --write, then inits; refused (rc 1) for an empty prefix, a prefix the site prefix starts
 #     with, a work project/4.5 env, or a listed table without the prefix.
+#   Stale means a plugin's or core's version moved. When it is only a version number (db/, settings.php and the rest of
+#     version.php as at the last init, no db/install.php) the phpunit site is kept and restamped in seconds (mtest-restamp).
 #   path: plugin dir, a *_test.php file, a .feature file or a behat dir (default: $PWD); it may follow the flags.
 #     A Moodle root (no plugin) takes init or --reset only.
 #   --parallel N (behat): N sites via init.php --parallel, features round-robin over them; N is capped by
@@ -139,15 +141,29 @@ ready() {
     dx "php $adm/tool/$mode/cli/util.php --diag" >/dev/null 2>&1 || return 1
     [ "$mode" = phpunit ] || [ -n "$(behatyml)" ]
 }
+stamp() { docker exec -i -w "$D" "$C" php -- "$1" "$adm" "${@:2}" <"$(dirname "$(realpath "$0")")/mtest-restamp"; }
+# A version bump that leaves db/, settings.php and the rest of version.php alone needs no reinstall: write the new versions in.
+restamp() {
+    [ "$mode" = phpunit ] && [ "$reset" = 0 ] || return 1
+    local moved
+    moved="$(stamp restamp 2>"$log.restamp")" && [ -n "$moved" ] && stamp defaults $moved >>"$log.restamp" 2>&1 && ready || return 1
+    echo "mtest: only the version of $moved moved, site kept (no init)"
+}
 initenv() {
-    local jobs=""; [ "$usepar" = 1 ] && jobs=" --parallel=$(( par > envpar ? par : envpar )) --maxruns=${MTEST_INIT_JOBS:-3}"
+    restamp && return
+    local jobs="" before="/tmp/mtest-install.$$.json"; [ "$usepar" = 1 ] && jobs=" --parallel=$(( par > envpar ? par : envpar )) --maxruns=${MTEST_INIT_JOBS:-3}"
     if [ "$reset" = 1 ]; then echo "mtest: $mode env reset -> init (one-off, minutes)"; else echo "mtest: $mode env stale -> init$jobs (one-off, minutes)"; fi
+    [ "$mode" = phpunit ] && stamp print 2>/dev/null | docker exec -i "$C" sh -c "cat >$before"
     # A parallel init over existing run sites drops them and fails, so start from a dropped env.
     [ -n "$jobs" ] && dx "php $adm/tool/behat/cli/util.php --drop" >"$log.drop" 2>&1
-    dx "nice -n 19 php $adm/tool/$mode/cli/init.php --disable-composer$jobs" >"$log.init" 2>&1; local irc=$?
+    # PHP's bytecode cache more than halves an install: it includes the same version and language files again and again.
+    dx "mkdir -p /tmp/mtest-ini && printf 'opcache.enable_cli=1\nopcache.revalidate_freq=0\n' >/tmp/mtest-ini/opcache.ini &&
+        PHP_INI_SCAN_DIR=:/tmp/mtest-ini nice -n 19 php $adm/tool/$mode/cli/init.php --disable-composer$jobs" >"$log.init" 2>&1; local irc=$?
     [ "$irc" = 0 ] || tail -5 "$log.init"
     [ "$mode" = phpunit ] && { [ "$irc" != 0 ] || grep -qE 'not empty|partially' "$log.init"; } && stray
     [ "$irc" = 0 ] || die 1 "init failed, log $log.init"
+    [ "$mode" = phpunit ] && stamp record "$before" >>"$log.init" 2>&1
+    return 0
 }
 cfgval() { sed -nE "s/^\\\$CFG->$1[[:space:]]*=[[:space:]]*['\"]([^'\"]*)['\"].*/\\1/p" "$hostroot/config.php" | head -1; }
 mdb() { (cd "$hostroot" && "$(dirname "$(realpath "$0")")/mdb" "$@"); }

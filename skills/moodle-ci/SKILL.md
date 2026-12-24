@@ -31,7 +31,7 @@ Test what you changed, not the plugin and never the whole Moodle. The night run 
 | core code of a version, read only | `msrc <X.Y>` |
 | before a release | `mci full`; every running version: `mmatrix`; pipeline file: `mci-workflow` |
 
-- A broken test database: `mtest phpunit --reset`. Switching branch makes the test site reinstall itself: 2 to 4 minutes.
+- A broken test database: `mtest phpunit --reset`. The test site reinstalls itself when a branch switch or a changed `db/` or `settings.php` comes with a new version: 1 to 2 minutes. A version bump alone takes seconds.
 - No container answers: say which env is down; the style checks still run.
 - `testchanges` lists the existing tests a change edits and what each edit weakens: read the list.
 - The scripts that change a site refuse the work project's, and so should you.

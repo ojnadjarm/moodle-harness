@@ -24,9 +24,10 @@ cat > "$T/bin/docker" <<'EOF'
 c="${*: -1}"; echo "$c" >> "$LOGF"
 case "$1" in inspect) echo proj; exit;; ps) echo db1; exit;; esac
 case "$*" in *psql*) echo "$*" >> "$LOGF.psql"; cat >> "$LOGF.sql"; [ -n "${PSQLERR:-}" ] && { printf '%s\nsecond line\n' "$PSQLERR" >&2; exit 2; }; echo table_name; [ -n "${STRAY:-}" ] && printf '%s\n' $STRAY; exit 0;; esac
+case "$*" in *"php -- restamp "*) [ -n "${MOVED:-}" ] && printf '%s' "$MOVED" || exit 3; exit 0;; *"php -- "*) a="$*"; echo "${a#*php -- }" >> "$LOGF.stamp"; exit 0;; esac
 case "$c" in
     *init.php*) echo "${INITOUT:-}"; [ "${INITFAIL:-0}" != 1 ];;
-    *util.php\ --diag*) [ "${READY:-0}" = 1 ];;
+    *util.php\ --diag*) [ "${READY:-0}" = 1 ] || grep -qs "^defaults" "$LOGF.stamp";;
     *util.php\ --drop*) [ "${DROPREFUSE:-0}" = 1 ] && { echo "Can not drop non-test site!!"; exit 131; }; exit 0;;
     *vendor/bin/phpunit*) eval "set -- ${c#*&& }"; : > "$LOGF.filter"
         while [ $# -gt 0 ]; do [ "$1" = --filter ] && printf '%s' "$2" > "$LOGF.filter"; shift; done
@@ -34,7 +35,7 @@ case "$c" in
 esac
 EOF
 chmod +x "$T/bin/"* "$T/home/.claude/hooks/moodle-container.sh"
-run() { : > "$T/log"; env HOME="$T/home" PATH="$T/bin:$PATH" LOGF="$T/log" TMPDIR="$T/tmp" XDG_STATE_HOME="$T/state" "$@" 2>&1; }
+run() { : > "$T/log"; rm -f "$T/log.stamp"; env HOME="$T/home" PATH="$T/bin:$PATH" LOGF="$T/log" TMPDIR="$T/tmp" XDG_STATE_HOME="$T/state" "$@" 2>&1; }
 bad=0
 check() { if eval "$1"; then echo "PASS $2"; else echo "FAIL $2"; bad=1; fi; }
 F="$T/flat/local/x" P="$T/public/public/local/x"
@@ -56,6 +57,14 @@ run READY=0 "$M" phpunit "$P" --init-only >/dev/null
 check 'grep -q "nice -n 19 php public/admin/tool/phpunit/cli/init.php" "$T/log"' "5.1+ public/: --init-only inits"
 out="$(run READY=1 "$M" init phpunit "$P")"; rc=$?
 check '[ $rc = 0 ] && ! grep -q init.php "$T/log" && grep -q "fresh" <<<"$out"' "fresh env: no init"
+
+# A version bump: mtest-restamp says which plugins moved (rc 3: something an install reads changed, so a full init).
+out="$(run MOVED=local_x "$M" phpunit "$F")"; rc=$?
+check '[ $rc = 0 ] && ! grep -q init.php "$T/log" && grep -q "^defaults admin local_x" "$T/log.stamp" && grep -q "site kept" <<<"$out"' "only a version moved: site kept, no init"
+out="$(run "$M" phpunit "$F")"
+check 'grep -q init.php "$T/log" && grep -q "^record admin" "$T/log.stamp" && ! grep -q "site kept" <<<"$out"' "more than a version moved: full init, recorded for the next bump"
+run MOVED=local_x "$M" init phpunit "$F" --reset >/dev/null
+check 'grep -q init.php "$T/log" && ! grep -q "^defaults" "$T/log.stamp"' "--reset never keeps the site"
 
 out="$(run READY=1 "$M" phpunit "$F" --filter)"; rc=$?
 check '[ $rc = 2 ] && grep -q "needs a value" <<<"$out" && ! grep -q vendor/bin/phpunit "$T/log"' "bare trailing --filter: usage rc 2, no run"

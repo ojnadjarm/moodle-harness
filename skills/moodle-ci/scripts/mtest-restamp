@@ -1,0 +1,132 @@
+<?php
+# Sourced by mtest (php on stdin, cwd = Moodle root): keeps a PHPUnit site when only plugin version numbers moved.
+#   print <adm>    a fingerprint per plugin of what an install reads: db/, settings.php, version.php without its numbers
+#   record <adm>   <stdin2: the print taken before the init> is stored beside the site, unless a file changed meanwhile
+#   restamp <adm>  rc 0: new versions written; rc 3: something else moved, a full init is due
+#   defaults <adm> <components>  their settings back to the defaults, site state stored, versions hash last
+[, $do, $adm] = $argv;
+$_SERVER['PHP_SELF'] = 'mtest';
+putenv('BEHAT_CLI=0');
+define('IGNORE_COMPONENT_CACHE', true);
+define('CACHE_DISABLE_ALL', true);
+$lib = getcwd() . '/' . substr($adm, 0, -5) . 'lib';
+require_once("$lib/clilib.php");
+require_once("$lib/phpunit/bootstraplib.php");
+require_once("$lib/testing/lib.php");
+require_once('vendor/autoload.php');
+define('PHPUNIT_UTIL', true);
+require("$lib/phpunit/bootstrap.php");
+
+$versions = core_component::get_all_versions();
+$hash = core_component::get_all_versions_hash();
+$home = "$CFG->phpunit_dataroot/phpunit";
+$file = "$home/mtest-install.json";
+
+function fingerprints(array $versions): array {
+    $out = [];
+    foreach ($versions as $comp => $version) {
+        if ($comp === 'core') {
+            continue;
+        }
+        $dir = core_component::get_component_directory($comp);
+        $files = [];
+        if (is_dir("$dir/db")) {
+            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$dir/db", FilesystemIterator::SKIP_DOTS)) as $f) {
+                $files[] = $f->getPathname();
+            }
+        }
+        sort($files);
+        $text = '';
+        foreach ([...$files, "$dir/settings.php"] as $f) {
+            $text .= is_file($f) ? substr($f, strlen($dir)) . "\0" . sha1_file($f) . "\0" : '';
+        }
+        $text .= preg_replace('/\$(plugin|module)->(version|release)\s*=[^;]*;/', '', file_get_contents("$dir/version.php"));
+        $out[$comp] = sha1($text);
+    }
+    return $out;
+}
+
+if ($do === 'print') {
+    echo json_encode(['hash' => $hash, 'versions' => $versions, 'prints' => fingerprints($versions)]);
+    exit(0);
+}
+if ($do === 'record') {
+    $now = json_encode(['hash' => $hash, 'versions' => $versions, 'prints' => fingerprints($versions)]);
+    if ($now === ($argv[3] ?? '') || $now === @file_get_contents($argv[3] ?? '')) {
+        file_put_contents($file, $now);
+    }
+    exit(0);
+}
+if ($do === 'restamp') {
+    test_lock::acquire('phpunit');
+    $old = json_decode((string) @file_get_contents($file), true);
+    if (!$old || @file_get_contents("$home/versionshash.txt") !== $old['hash'] ||
+            $DB->get_field('config', 'value', ['name' => 'phpunittest']) !== $old['hash']) {
+        fwrite(STDERR, "no record of the last init\n");
+        exit(3);
+    }
+    if (array_keys($old['versions']) !== array_keys($versions) || $old['versions']['core'] != $versions['core']) {
+        fwrite(STDERR, "core version or plugin list changed\n");
+        exit(3);
+    }
+    $prints = fingerprints($versions);
+    $moved = array_keys(array_filter($versions, fn($v, $c) => $v != $old['versions'][$c], ARRAY_FILTER_USE_BOTH));
+    foreach ($moved as $comp) {
+        if ($prints[$comp] !== $old['prints'][$comp] || is_file(core_component::get_component_directory($comp) . '/db/install.php')) {
+            fwrite(STDERR, "$comp: db/, settings.php or version.php changed, or it has an install.php\n");
+            exit(3);
+        }
+    }
+    // The stored table data is edited too, never re-read from the tables: a stopped test run may have left rows there.
+    $data = unserialize(file_get_contents("$home/tabledata.ser"));
+    $set = function (string $table, array $where, array $new) use (&$data, $DB) {
+        foreach ($data[$table] as $id => $row) {
+            if (array_intersect_assoc($where, (array) $row) == $where) {
+                foreach ($new as $field => $value) {
+                    $data[$table][$id]->$field = (string) $value;
+                    $DB->set_field($table, $field, $value, ['id' => $row->id]);
+                }
+            }
+        }
+    };
+    foreach ($moved as $comp) {
+        $set('config_plugins', ['plugin' => $comp, 'name' => 'version'], ['value' => $versions[$comp]]);
+    }
+    $set('config', ['name' => 'allversionshash'], ['value' => $hash]);
+    $set('config', ['name' => 'phpunittest'], ['value' => $hash]);
+    file_put_contents("$home/tabledata.ser", serialize($data));
+    echo implode(' ', $moved);
+    exit(0);
+}
+if ($do === 'defaults') {
+    test_lock::acquire('phpunit');
+    require_once("$CFG->libdir/adminlib.php");
+    require_once("$CFG->libdir/upgradelib.php");
+    class mtest_util extends phpunit_util {
+        public static function store() {
+            self::store_database_state();
+            self::store_versions_hash();
+        }
+    }
+    phpunit_util::reset_database();
+    \core\session\manager::set_user(get_admin());
+    $comps = array_slice($argv, 3);
+    $walk = function ($node) use (&$walk, $comps) {
+        if ($node instanceof admin_category) {
+            array_map($walk, $node->get_children());
+        } else if ($node instanceof admin_settingpage) {
+            foreach ($node->settings as $setting) {
+                if (in_array($setting->plugin, $comps)) {
+                    admin_apply_default_settings($node, true);
+                    return;
+                }
+            }
+        }
+    };
+    $walk(admin_get_root(true, true));
+    mtest_util::store();
+    $record = json_decode(file_get_contents($file), true);
+    file_put_contents($file, json_encode(['hash' => $hash, 'versions' => $versions] + $record));
+    exit(0);
+}
+exit(2);
